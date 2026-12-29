@@ -322,14 +322,22 @@ function wpcoupon_get_country_own_logo( $country_slug, $field = '_wpc_country_lo
 }
 
 /**
- * The footer logo sits in the Footer Left widget, which every country shares. For a country that has its own
- * logo, show that logo in place of the widget's first image, whatever image the Worldwide widget holds now.
+ * The footer logo sits in the Footer Left widget, which every country shares. For a non-default country,
+ * point its home-page links at that country's home, and show the country's own logo (if it has one) in place
+ * of the widget's first image, whatever image the Worldwide widget holds now.
  */
 function wpcoupon_country_footer_logo( $html ) {
 	$country = wpcoupon_get_current_country();
 	if ( $country === wpcoupon_get_default_country() ) {
 		return $html;
 	}
+	// The link is typed into the widget by hand ("/" or the full site address), so the home_url filter never sees it.
+	$host = preg_quote( preg_replace( '#^https?://(www\.)?#i', '', untrailingslashit( get_option( 'home' ) ) ), '#' );
+	$html = preg_replace(
+		'#(<a\b[^>]*?\shref=)(["\'])(?:(?:https?:)?//(?:www\.)?' . $host . '/?|/)\2#i',
+		'${1}${2}' . esc_url( home_url( '/' ) ) . '${2}',
+		$html
+	);
 	$logo = wpcoupon_get_country_own_logo( $country, '_wpc_country_footer_logo' );
 	$logo = $logo ? $logo : wpcoupon_get_country_own_logo( $country );
 	if ( ! $logo ) {
