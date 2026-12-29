@@ -298,34 +298,54 @@ add_action( 'init', 'wpcoupon_handle_country_switch' );
  */
 function wpcoupon_get_logo_for_country( $country_slug ) {
 	if ( $country_slug && $country_slug !== wpcoupon_get_default_country() ) {
-		$term = get_term_by( 'slug', $country_slug, 'wpc_country' );
-		if ( $term ) {
-			$logo = get_term_meta( $term->term_id, '_wpc_country_logo', true );
-			if ( ! $logo ) {
-				$logo_id = get_term_meta( $term->term_id, '_wpc_country_logo_id', true );
-				$logo    = $logo_id ? wp_get_attachment_url( $logo_id ) : '';
-			}
-			if ( $logo ) {
-				return $logo;
-			}
+		$logo = wpcoupon_get_country_own_logo( $country_slug );
+		if ( $logo ) {
+			return $logo;
 		}
 	}
 
 	return wpcoupon_get_option( 'site_logo', false, 'url' );
 }
 
-/**
- * The footer logo is a hand-built Text widget containing the default site
- * logo's URL, so swap that URL for the country's own logo inside widget text.
- */
-add_filter( 'widget_text', function ( $text ) {
-	$default_logo = wpcoupon_get_option( 'site_logo', false, 'url' );
-	$country_logo = wpcoupon_get_logo_for_country( wpcoupon_get_current_country() );
-	if ( $default_logo && $country_logo && $country_logo !== $default_logo ) {
-		$text = str_replace( $default_logo, $country_logo, $text );
+/** The logo uploaded on a country (Coupons > Countries), or '' if none. */
+function wpcoupon_get_country_own_logo( $country_slug, $field = '_wpc_country_logo' ) {
+	$term = $country_slug ? get_term_by( 'slug', $country_slug, 'wpc_country' ) : false;
+	if ( ! $term ) {
+		return '';
 	}
-	return $text;
-} );
+	$logo = get_term_meta( $term->term_id, $field, true );
+	if ( ! $logo ) {
+		$logo_id = get_term_meta( $term->term_id, $field . '_id', true );
+		$logo    = $logo_id ? wp_get_attachment_url( $logo_id ) : '';
+	}
+	return (string) $logo;
+}
+
+/**
+ * The footer logo sits in the Footer Left widget, which every country shares. For a country that has its own
+ * logo, show that logo in place of the widget's first image, whatever image the Worldwide widget holds now.
+ */
+function wpcoupon_country_footer_logo( $html ) {
+	$country = wpcoupon_get_current_country();
+	if ( $country === wpcoupon_get_default_country() ) {
+		return $html;
+	}
+	$logo = wpcoupon_get_country_own_logo( $country, '_wpc_country_footer_logo' );
+	$logo = $logo ? $logo : wpcoupon_get_country_own_logo( $country );
+	if ( ! $logo ) {
+		return $html;
+	}
+	return preg_replace_callback(
+		'#<img\b[^>]*>#i',
+		function ( $m ) use ( $logo ) {
+			// height goes too, so a logo with another shape is not squashed.
+			$img = preg_replace( '#\s(?:src|srcset|sizes|height)=("[^"]*"|\'[^\']*\')#i', '', $m[0] );
+			return str_ireplace( '<img', '<img src="' . esc_url( $logo ) . '"', $img );
+		},
+		$html,
+		1
+	);
+}
 
 /**
  * Which sidebar id to render for one of the three frontpage regions
