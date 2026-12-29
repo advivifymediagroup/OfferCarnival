@@ -27,7 +27,12 @@ if (wpcoupon_get_option('before_footer', '') != '') {
             <div class="sidebar-footer footer-columns stackable ui grid clearfix">
                 <?php if (is_active_sidebar('footer-left')) { ?>
                     <div id="footer-1" class="five wide column footer-column widget-area" role="complementary">
-                        <?php dynamic_sidebar('footer-left'); ?>
+                        <?php
+                        ob_start();
+                        dynamic_sidebar('footer-left');
+                        $wpc_footer_left = ob_get_clean();
+                        echo function_exists( 'wpcoupon_country_footer_logo' ) ? wpcoupon_country_footer_logo( $wpc_footer_left ) : $wpc_footer_left;
+                        ?>
                     </div>
                 <?php } ?>
 

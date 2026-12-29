@@ -505,6 +505,16 @@ function wpcoupon_register_coupon_store_taxonomy_metabox() {
     ) );
 
     $country_meta->add_field( array(
+        'name'    => esc_html__( 'Footer Logo for this Country', 'wp-coupon-pro' ),
+        'desc'    => esc_html__( 'Optional. Shown in the footer for this country. Leave empty to use the country logo above. Changing the Worldwide logo never replaces it.', 'wp-coupon-pro' ),
+        'id'      => $prefix . 'country_footer_logo',
+        'type'    => 'file',
+        'options' => array(
+            'url' => false,
+        ),
+    ) );
+
+    $country_meta->add_field( array(
         'name'          => esc_html__( 'Currency Symbol', 'wp-coupon-pro' ),
         'desc'          => esc_html__( 'e.g. ₹ for India, AED for United Arab Emirates.', 'wp-coupon-pro' ),
         'id'            => $prefix . 'currency_symbol',
